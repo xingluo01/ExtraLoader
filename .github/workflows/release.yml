@@ -1,8 +1,13 @@
-name: Release ExampleMod
+name: Release
+
+# 手动触发：Actions → Release → Run workflow。
+#
+# 原先的 `on: release: published` 自动触发已移除：它会在每次发布 GitHub Release 时启动，
+# 而其中的发布步骤带着 MDK 模板占位参数（game-versions 1.20.1 / loaders forge / java 17 /
+# 占位 id），直接启用会把文件以错误标签发到 Modrinth / CurseForge
+# （curseforge-id=114514 这类数字 id 可能指向他人项目，属误发）。
 on:
-  release:
-    types:
-      - published
+  workflow_dispatch:
 
 jobs:
   build:
@@ -35,28 +40,40 @@ jobs:
         uses: christian-draeger/read-properties@1.1.1
         with:
           path: gradle.properties
-          properties: 'mod_id mod_name'
+          properties: 'mod_id mod_name mod_version'
 
-      - name: Get Version
-        id: var
-        run: |
-          MESSAGE=$(ls build/* | grep slim.jar -v | awk -F '${{ steps.properties.outputs.mod_id }}-|.jar' '{print $2}')
-          echo version=$MESSAGE >> $GITHUB_OUTPUT
-
-      - name: "publish md mod"
-        uses: Kir-Antipov/mc-publish@v3.3.0
+      - name: Upload a Build Artifact
+        uses: actions/upload-artifact@v4.3.3
         with:
-          name: "${{ steps.properties.outputs.mod_name }} v${{ steps.var.outputs.version }}"
-          version: ${{ steps.var.outputs.version }}
-          game-versions: 1.20.1
-          version-type: release
-          java: 17
-          loaders: forge
+          name: "${{ steps.properties.outputs.mod_name }} ${{ steps.properties.outputs.mod_version }}"
+          path: build/libs/${{ steps.properties.outputs.mod_id }}-${{ steps.properties.outputs.mod_version }}.jar
 
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-          modrinth-id: AABBCCDD
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-
-          curseforge-id: 114514
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+      # ═══════════════════════════════════════════════════════════════
+      # 自动发布到 Modrinth / CurseForge —— 默认关闭
+      #
+      # 启用前必须逐项确认：
+      #   1. 填入真实的 modrinth-id / curseforge-id（当前为模板占位符，直接启用会误发）；
+      #   2. 在仓库配置 secrets：MODRINTH_TOKEN / CURSEFORGE_TOKEN；
+      #   3. 参数与本分支一致：1.21.1 / neoforge / java 21；
+      #   4. 显式声明 permissions: contents: write，否则 GITHUB_TOKEN 无法创建 Release / 上传附件；
+      #   5. 手动触发时没有 tag 上下文，需显式传 github-tag: v${{ steps.properties.outputs.mod_version }}，
+      #      或改回 tag / release 触发；
+      #   6. 建议同时显式指定 files: build/libs/${mod_id}-${mod_version}.jar。
+      # ═══════════════════════════════════════════════════════════════
+      # - name: "publish md mod"
+      #   uses: Kir-Antipov/mc-publish@v3.3.0
+      #   with:
+      #     name: "${{ steps.properties.outputs.mod_name }} v${{ steps.properties.outputs.mod_version }}"
+      #     version: ${{ steps.properties.outputs.mod_version }}
+      #     game-versions: 1.21.1
+      #     version-type: release
+      #     java: 21
+      #     loaders: neoforge
+      #
+      #     github-token: ${{ secrets.GITHUB_TOKEN }}
+      #
+      #     modrinth-id: <fill-me>
+      #     modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+      #
+      #     curseforge-id: <fill-me>
+      #     curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}

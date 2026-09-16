@@ -1,13 +1,14 @@
-name: CI For ExampleMod
+name: CI
+
 on:
   push:
     paths:
       - .github/workflows/**
       - src/**
-      - gradle/scripts/**
-      - build.gradle
+      - gradle/libs.versions.toml
+      - build.gradle.kts
       - gradle.properties
-      - settings.gradle
+      - settings.gradle.kts
   pull_request:
 
 jobs:
@@ -43,16 +44,10 @@ jobs:
         uses: christian-draeger/read-properties@1.1.1
         with:
           path: gradle.properties
-          properties: 'mod_id mod_name'
-
-      - name: Get Version
-        id: var
-        run: |
-          MESSAGE=$(ls build/* | grep slim.jar -v | awk -F '${{ steps.properties.outputs.mod_id }}-|.jar' '{print $2}')
-          echo version=$MESSAGE >> $GITHUB_OUTPUT
+          properties: 'mod_id mod_name mod_version'
 
       - name: Upload a Build Artifact
         uses: actions/upload-artifact@v4.3.3
         with:
-          name: "${{ steps.properties.outputs.mod_name }} ${{ steps.var.outputs.version }}"
-          path: build/libs/${{ steps.properties.outputs.mod_id }}-${{ steps.var.outputs.version }}.jar
+          name: "${{ steps.properties.outputs.mod_name }} ${{ steps.properties.outputs.mod_version }}"
+          path: build/libs/${{ steps.properties.outputs.mod_id }}-${{ steps.properties.outputs.mod_version }}.jar
