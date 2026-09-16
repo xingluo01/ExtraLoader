@@ -22,12 +22,15 @@ public abstract class OptionsMixin {
             at = @At(value = "INVOKE", target = "Ljava/util/List;equals(Ljava/lang/Object;)Z")
     )
     private boolean updateDisabledResourcePacks(List<String> instance, Object o, Operation<Boolean> original) {
+        if (!ExtraConfig.isClientLoaded()) {
+            return original.call(instance, o);
+        }
         //noinspection unchecked
         List<String> oldPacks = (List<String>) o;
-        List<String> oldList = new ArrayList<>(ExtraConfig.CLIENT.disabledResourcePacks.get());
+        List<String> oldList = new ArrayList<>(ExtraConfig.disabledResourcePacks());
         oldList.addAll(oldPacks);
         oldList.removeAll(instance);
-        ExtraConfig.CLIENT.disabledResourcePacks.set(oldList);
+        ExtraConfig.setDisabledResourcePacks(oldList);
         return original.call(instance, o);
     }
 
@@ -39,7 +42,9 @@ public abstract class OptionsMixin {
         instance.getAvailableIds().stream()
                 .filter(id -> id.startsWith(ExtraLoader.MOD_ID + "/" + PackLoadMode.DEFAULT.getFolderName()))
                 .forEach(ids::add);
-        ids.removeIf(id -> ExtraConfig.CLIENT.disabledResourcePacks.get().contains(id));
+        if (ExtraConfig.isClientLoaded()) {
+            ids.removeIf(id -> ExtraConfig.disabledResourcePacks().contains(id));
+        }
         original.call(instance, ids);
     }
 }

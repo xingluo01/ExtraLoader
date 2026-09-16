@@ -4,6 +4,8 @@ import lombok.experimental.UtilityClass;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
 import java.util.List;
@@ -15,6 +17,13 @@ public class ExtraConfig {
     public final Client CLIENT;
     final ModConfigSpec commonSpec;
     final ModConfigSpec clientSpec;
+
+    /**
+     * Own logger instance: referring to {@code ExtraLoader.LOGGER} would trigger the static
+     * initialisation of {@code ExtraLoader} (which reads {@code FMLPaths} / {@code FMLLoader})
+     * from the very early client path this class is trying to make failure-tolerant.
+     */
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExtraLoader.MOD_NAME);
 
     static {
         final Pair<Common, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(Common::new);
@@ -39,6 +48,58 @@ public class ExtraConfig {
         // Configs are auto-loaded by the framework in 1.21.1+
         // The config values (ConfigValue<?>) will have their data available
         // once the ModConfigEvent.Loading event has completed.
+    }
+
+    /**
+     * Whether the {@code COMMON} spec has loaded its values.
+     */
+    public static boolean isCommonLoaded() {
+        return commonSpec.isLoaded();
+    }
+
+    /**
+     * Whether the {@code CLIENT} spec has loaded its values.
+     */
+    public static boolean isClientLoaded() {
+        return clientSpec.isLoaded();
+    }
+
+    /**
+     * Reads {@code enableSystemGlobalPacks}, falling back to its default value while the
+     * {@code COMMON} spec has not been loaded yet.
+     * <p>
+     * When another mod fails during mod loading, NeoForge aborts the loading process and
+     * {@code ModConfigEvent.Loading} never fires. Callers reached during client start-up (pack
+     * finders, {@code Options}) must not read raw config values in that state, otherwise the
+     * real failure is hidden behind a misleading "config is not loaded" crash.
+     */
+    public static boolean enableSystemGlobalPacks() {
+        final ModConfigSpec.BooleanValue value = COMMON.enableSystemGlobalPacks;
+        return commonSpec.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /**
+     * Reads {@code disabledResourcePacks}, falling back to its default (empty) value while the
+     * {@code CLIENT} spec has not been loaded yet.
+     */
+    public static List<? extends String> disabledResourcePacks() {
+        final ModConfigSpec.ConfigValue<List<? extends String>> value = CLIENT.disabledResourcePacks;
+        return clientSpec.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /**
+     * Writes {@code disabledResourcePacks}. Ignored while the {@code CLIENT} spec has not been
+     * loaded yet, since NeoForge rejects writes to an unloaded spec.
+     */
+    public static void setDisabledResourcePacks(List<? extends String> packs) {
+        if (clientSpec.isLoaded()) {
+            CLIENT.disabledResourcePacks.set(packs);
+            return;
+        }
+        LOGGER.debug(
+                "Skipping disabledResourcePacks write: the CLIENT config has not been loaded yet, " +
+                        "the player's disabled pack list is not persisted"
+        );
     }
 
     public final class Common {

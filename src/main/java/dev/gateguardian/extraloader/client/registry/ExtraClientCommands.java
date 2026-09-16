@@ -28,7 +28,7 @@ public class ExtraClientCommands {
                                 .executes(openAndReport(ExtraLoader.GLOBAL_PACK_DIR))
                         )
                         .then(Commands.literal("system")
-                                .requires(src -> ExtraConfig.COMMON.enableSystemGlobalPacks.get())
+                                .requires(src -> ExtraConfig.enableSystemGlobalPacks())
                                 .executes(openAndReport(ExtraLoader.SYSTEM_GLOBAL_PACK_DIR))
                         )
                 );

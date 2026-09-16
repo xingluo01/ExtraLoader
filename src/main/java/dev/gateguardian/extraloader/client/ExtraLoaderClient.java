@@ -20,7 +20,7 @@ public class ExtraLoaderClient extends ExtraLoader {
         ExtraConfig.loadConfigEarly(ModConfig.Type.CLIENT);
         if (event.getPackType() == PackType.CLIENT_RESOURCES) {
             event.addRepositorySource(new ExtraRepositorySource(GLOBAL_PACK_DIR, PackType.CLIENT_RESOURCES));
-            if (ExtraConfig.COMMON.enableSystemGlobalPacks.get()) {
+            if (ExtraConfig.enableSystemGlobalPacks()) {
                 event.addRepositorySource(new ExtraRepositorySource(SYSTEM_GLOBAL_PACK_DIR, PackType.CLIENT_RESOURCES));
             }
         }

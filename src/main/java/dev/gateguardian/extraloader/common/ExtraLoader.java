@@ -62,7 +62,7 @@ public class ExtraLoader {
         ExtraConfig.loadConfigEarly(ModConfig.Type.COMMON);
         if (event.getPackType() == PackType.SERVER_DATA) {
             event.addRepositorySource(new ExtraRepositorySource(GLOBAL_PACK_DIR, PackType.SERVER_DATA));
-            if (ExtraConfig.COMMON.enableSystemGlobalPacks.get()) {
+            if (ExtraConfig.enableSystemGlobalPacks()) {
                 event.addRepositorySource(new ExtraRepositorySource(SYSTEM_GLOBAL_PACK_DIR, PackType.SERVER_DATA));
             }
         }
